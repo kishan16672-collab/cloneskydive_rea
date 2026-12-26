@@ -270,6 +270,15 @@ def _scale_point_fields(data: Any) -> Any:
     return data
 
 
+def _strip_nulls(node: Any) -> Any:
+    """Drop explicit nulls so structured-output schemas can mark optionals nullable."""
+    if isinstance(node, dict):
+        return {key: _strip_nulls(value) for key, value in node.items() if value is not None}
+    if isinstance(node, list):
+        return [_strip_nulls(item) for item in node]
+    return node
+
+
 def parse_turn(payload: str | dict[str, Any]) -> AgentTurn:
     """Parse and strictly validate a provider response into an AgentTurn."""
     if isinstance(payload, str):
@@ -283,7 +292,7 @@ def parse_turn(payload: str | dict[str, Any]) -> AgentTurn:
     if not isinstance(data, dict):
         raise SchemaValidationError("Response root must be a JSON object")
     try:
-        return AgentTurn.model_validate(data)
+        return AgentTurn.model_validate(_strip_nulls(data))
     except ValidationError as exc:
         raise SchemaValidationError(f"Invalid action schema: {exc}") from exc
 

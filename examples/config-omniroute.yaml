@@ -1,0 +1,9 @@
+provider: openai_compat
+model: auto
+providers:
+  openai_compat:
+    base_url: http://localhost:20128/v1
+    api_key_env: OMNIROUTE_API_KEY
+capture:
+  fps: 2.0
+  scale: 0.5

@@ -48,6 +48,7 @@ capture:
   diff_threshold: 0.015    # mean absolute pixel difference (0..1) that counts as a change
   diff_changed_ratio: 0.02 # fraction of changed pixels required
   min_send_interval_ms: 250
+  max_quiet_s: 15          # send a heartbeat frame even if the screen is unchanged
   max_frame_history: 3     # recent frames included as context thumbnails
 
 agent:

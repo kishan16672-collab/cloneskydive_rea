@@ -1,0 +1,11 @@
+provider: openai_compat
+model: gpt-4o
+providers:
+  openai_compat:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+capture:
+  fps: 2.0
+  scale: 0.5
+safety:
+  confirm_before_action: true

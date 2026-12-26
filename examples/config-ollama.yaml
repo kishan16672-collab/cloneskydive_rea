@@ -1,0 +1,9 @@
+provider: ollama
+model: llava:latest
+providers:
+  ollama:
+    base_url: http://127.0.0.1:11434
+    timeout_s: 120
+capture:
+  fps: 1.5
+  scale: 0.4

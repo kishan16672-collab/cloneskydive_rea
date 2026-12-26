@@ -13,6 +13,32 @@ from ..schema import tool_definition, tool_parameters
 from .base import AgentRequest, AgentTurn, LLMProvider, ProviderError
 
 
+def _strict_schema(node: Any) -> Any:
+    """Adapt the neutral schema to OpenAI Structured Outputs strict-mode rules:
+    every property must be listed in ``required``, so optional ones become
+    nullable. ``parse_turn`` strips null values before Pydantic validation.
+    """
+    if isinstance(node, list):
+        return [_strict_schema(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {key: _strict_schema(value) for key, value in node.items()}
+    if out.get("type") == "object" and isinstance(out.get("properties"), dict):
+        required = set(out.get("required", []))
+        for name, prop in out["properties"].items():
+            if name in required or not isinstance(prop, dict):
+                continue
+            required.add(name)
+            if "type" in prop and isinstance(prop["type"], str):
+                prop["type"] = [prop["type"], "null"]
+            elif "anyOf" in prop and isinstance(prop["anyOf"], list):
+                prop["anyOf"] = [*prop["anyOf"], {"type": "null"}]
+            elif "enum" in prop and isinstance(prop["enum"], list):
+                prop["enum"] = [*prop["enum"], None]
+        out["required"] = sorted(required)
+    return out
+
+
 class OpenAICompatibleProvider(LLMProvider):
     name = "openai_compat"
 
@@ -52,7 +78,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 "type": "json_schema",
                 "json_schema": {
                     "name": "desktop_agent_turn",
-                    "schema": tool_parameters(),
+                    "schema": _strict_schema(tool_parameters()),
                     "strict": True,
                 },
             }

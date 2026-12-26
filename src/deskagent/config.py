@@ -22,9 +22,11 @@ ProviderName = Literal["openai_compat", "anthropic", "gemini", "ollama"]
 
 
 class ProviderConfig(BaseModel):
-    base_url: str
+    """Provider settings; omitted fields inherit that provider's built-in defaults."""
+
+    base_url: str = ""
     api_key_env: str | None = None
-    model: str
+    model: str = ""
     timeout_s: float = Field(default=60.0, gt=0)
     max_tokens: int = Field(default=1024, gt=0)
     extra_headers: dict[str, str] = Field(default_factory=dict)
@@ -76,6 +78,7 @@ class CaptureConfig(BaseModel):
     diff_threshold: float = Field(default=0.015, ge=0, le=1)
     diff_changed_ratio: float = Field(default=0.02, ge=0, le=1)
     min_send_interval_ms: int = Field(default=250, ge=0)
+    max_quiet_s: float = Field(default=15.0, gt=0, le=600.0)
     max_frame_history: int = Field(default=3, ge=0, le=8)
 
     @model_validator(mode="after")
@@ -153,16 +156,19 @@ class AppConfig(BaseModel):
     source_path: Path | None = Field(default=None, exclude=True)
 
     def provider_config(self) -> ProviderConfig:
-        cfg = getattr(self.providers, self.provider)
+        """Resolve partial provider overrides against that provider's defaults."""
+        defaults = getattr(ProvidersConfig(), self.provider)
+        overrides = getattr(self.providers, self.provider).model_dump(exclude_unset=True)
+        merged = {**defaults.model_dump(), **overrides}
         if self.model:
-            return cfg.model_copy(update={"model": self.model})
-        return cfg
+            merged["model"] = self.model
+        return ProviderConfig.model_validate(merged)
 
     def api_key(self) -> str:
-        cfg = getattr(self.providers, self.provider)
-        if not cfg.api_key_env:
+        env_name = self.provider_config().api_key_env
+        if not env_name:
             return ""
-        return os.environ.get(cfg.api_key_env, "")
+        return os.environ.get(env_name, "")
 
 
 def _expand_env(value: Any) -> Any:
