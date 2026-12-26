@@ -37,6 +37,21 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.capture.fps, 3.0)
         self.assertTrue(cfg.safety.confirm_before_action)
 
+    def test_partial_agent_and_provider_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.yaml"
+            path.write_text(
+                "provider: ollama\nmodel: qwen2.5vl:3b\nagent:\n  max_steps: 5\n"
+                "providers:\n  ollama:\n    use_json_schema_fallback: true\n",
+                encoding="utf-8",
+            )
+            cfg = load_config(path, load_env=False)
+        self.assertEqual(cfg.provider_config().model, "qwen2.5vl:3b")
+        self.assertEqual(cfg.provider_config().base_url, "http://127.0.0.1:11434")
+        self.assertTrue(cfg.provider_config().use_json_schema_fallback)
+        self.assertEqual(cfg.agent.max_steps, 5)
+        self.assertTrue(cfg.agent.system_prompt)
+
     def test_debug_write_requires_master_switch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.yaml"

@@ -1,9 +1,14 @@
 provider: ollama
-model: llava:latest
+model: qwen2.5vl:3b
 providers:
   ollama:
     base_url: http://127.0.0.1:11434
-    timeout_s: 120
+    api_key_env: null
+    timeout_s: 180
+    use_json_schema_fallback: true   # more reliable on small local vision models
 capture:
   fps: 1.5
   scale: 0.4
+  max_width: 960
+safety:
+  confirm_before_action: true

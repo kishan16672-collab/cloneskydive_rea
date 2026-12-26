@@ -122,15 +122,18 @@ providers:
 ### Ollama (local, no API key)
 
 ```bash
-ollama pull llava
+ollama pull qwen2.5vl:3b   # ~3.2 GB; strong UI/screen grounding, runs on CPU with ~8 GB RAM
 ```
 ```yaml
 provider: ollama
-model: llava:latest
+model: qwen2.5vl:3b
 providers:
   ollama:
     base_url: http://127.0.0.1:11434
+    timeout_s: 180
+    use_json_schema_fallback: true   # small models follow JSON-schema output more reliably than tool calls
 ```
+Other Ollama vision options: `gemma3:4b`, `llava:7b`, `qwen2.5vl:7b`, `llama3.2-vision:11b`. For CPU-only machines, prefer 3B–4B models and `capture.scale: 0.4`.
 
 More ready-to-use files are in `examples/`.
 

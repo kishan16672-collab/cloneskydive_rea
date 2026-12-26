@@ -90,8 +90,19 @@ class CaptureConfig(BaseModel):
         return self
 
 
+DEFAULT_SYSTEM_PROMPT = (
+    "You are a desktop computer-use assistant. You receive a screenshot of the "
+    "user's screen and must return a single JSON object with an 'actions' array. "
+    "Coordinates use a 0-1000 normalized grid relative to the supplied screenshot "
+    "(0,0 = top-left, 1000,1000 = bottom-right). Describe your intent briefly in "
+    "'thinking', then choose one or more actions from the provided tool schema. "
+    "Prefer the fewest actions needed. Never click password fields or "
+    "authentication prompts. If the user's goal is achieved, emit a 'done' action."
+)
+
+
 class AgentConfig(BaseModel):
-    system_prompt: str
+    system_prompt: str = DEFAULT_SYSTEM_PROMPT
     goal: str = ""
     max_steps: int = Field(default=60, ge=1)
     step_timeout_s: float = Field(default=60.0, gt=0)
@@ -133,23 +144,12 @@ class DebugConfig(BaseModel):
         return self
 
 
-DEFAULT_SYSTEM_PROMPT = (
-    "You are a desktop computer-use assistant. You receive a screenshot of the "
-    "user's screen and must return a single JSON object with an 'actions' array. "
-    "Coordinates use a 0-1000 normalized grid relative to the supplied screenshot "
-    "(0,0 = top-left, 1000,1000 = bottom-right). Describe your intent briefly in "
-    "'thinking', then choose one or more actions from the provided tool schema. "
-    "Prefer the fewest actions needed. Never click password fields or "
-    "authentication prompts. If the user's goal is achieved, emit a 'done' action."
-)
-
-
 class AppConfig(BaseModel):
     provider: ProviderName = "openai_compat"
     model: str | None = None
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
     capture: CaptureConfig = Field(default_factory=CaptureConfig)
-    agent: AgentConfig = Field(default_factory=lambda: AgentConfig(system_prompt=DEFAULT_SYSTEM_PROMPT))
+    agent: AgentConfig = Field(default_factory=AgentConfig)
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)
     debug: DebugConfig = Field(default_factory=DebugConfig)
