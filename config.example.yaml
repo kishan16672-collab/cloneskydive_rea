@@ -1,0 +1,96 @@
+# Copy to config.yaml and edit. Any ${ENV_VAR} value is expanded from the environment / .env.
+# Switch providers by changing `provider` (and optionally `model`).
+
+provider: openai_compat   # openai_compat | anthropic | gemini | ollama
+model: null               # null uses the selected provider's default model
+
+providers:
+  openai_compat:
+    # Works with OpenAI, Groq, OpenRouter, vLLM, LM Studio, OmniRoute, ...
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    model: gpt-4o
+    timeout_s: 60
+    extra_headers: {}
+    # Set use_json_schema_fallback: true for endpoints without function calling.
+    use_json_schema_fallback: false
+
+  anthropic:
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+    model: claude-sonnet-4-5
+    timeout_s: 60
+    max_tokens: 1024
+
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    api_key_env: GEMINI_API_KEY
+    model: gemini-2.5-flash
+    timeout_s: 60
+
+  ollama:
+    base_url: http://127.0.0.1:11434
+    api_key_env: null      # local, no key needed
+    model: llava:latest
+    timeout_s: 120
+    use_json_schema_fallback: false
+
+capture:
+  fps: 2.0                 # poll rate; frames are only sent to the model when changed
+  target: primary          # primary | all | window | region
+  monitor_index: 0
+  window_title_contains: ""   # used when target: window
+  region: null                # [x, y, width, height] physical pixels when target: region
+  scale: 0.5               # resolution multiplier before encoding (0.1 - 1.0)
+  max_width: 1280          # hard cap on encoded width
+  format: jpeg             # jpeg | webp
+  quality: 75              # 1 - 95
+  diff_threshold: 0.015    # mean absolute pixel difference (0..1) that counts as a change
+  diff_changed_ratio: 0.02 # fraction of changed pixels required
+  min_send_interval_ms: 250
+  max_frame_history: 3     # recent frames included as context thumbnails
+
+agent:
+  system_prompt: >-
+    You are a desktop computer-use assistant. You receive a screenshot of the user's
+    screen and must return a single JSON object with an "actions" array. Coordinates
+    use a 0-1000 normalized grid relative to the supplied screenshot (0,0 = top-left,
+    1000,1000 = bottom-right). Describe your intent briefly in "thinking", then choose
+    one or more actions from the provided tool schema. Prefer the fewest actions needed.
+    Never click on password fields or authentication prompts. If the user's goal is
+    achieved, emit a "done" action.
+  goal: ""                 # optional starting instruction; otherwise prompted in the CLI
+  max_steps: 60
+  step_timeout_s: 60
+  max_actions_per_turn: 4
+  action_delay_ms: 60
+  pre_action_delay_ms: 120   # lets the overlay reticle appear before input fires
+  post_action_settle_ms: 250
+  coordinate_space: 1000     # canonical 0-1000 grid
+
+overlay:
+  enabled: true
+  reticle_ms: 400
+  status_pill: true
+  opacity: 0.9
+  shape_ttl_ms: 3000
+
+safety:
+  esc_double_window_ms: 450    # two Esc presses within this window trigger kill-switch
+  confirm_before_action: false
+  confirm_patterns:            # regex checked against `type` text
+    - "(?i)(rm\\s+-rf|del\\s+/f|format\\s+[a-z]:|shutdown|taskkill|sudo)\\b"
+  require_confirm_on_hotkeys: ["enter", "ctrl+enter", "cmd+enter", "alt+f4"]
+  blocked_apps:                # never capture or act when these apps are foreground
+    - "1Password"
+    - "Bitwarden"
+    - "KeePass"
+    - "Password Manager"
+  allow_only_apps: []          # empty = allow all except blocked_apps
+
+debug:
+  enabled: false               # master switch for any disk writes of screen content
+  save_frames: false           # writes encoded frames to debug/frames/
+  save_trace: false            # writes action/response JSONL to debug/trace.jsonl
+  directory: ./debug
+  log_level: INFO
