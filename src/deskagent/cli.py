@@ -164,13 +164,17 @@ def cmd_once(args: argparse.Namespace) -> int:
         goal=args.goal or cfg.agent.goal,
         turn=0,
     )
+    async def _decide_and_close():
+        try:
+            return await provider.decide(request)
+        finally:
+            await provider.close()
+
     try:
-        turn = asyncio.run(provider.decide(request))
+        turn = asyncio.run(_decide_and_close())
     except ProviderError as exc:
         print(f"Provider error: {exc}", file=sys.stderr)
         return 1
-    finally:
-        asyncio.run(provider.close())
     print(json.dumps(turn.model_dump(), indent=2, ensure_ascii=False))
     return 0
 
