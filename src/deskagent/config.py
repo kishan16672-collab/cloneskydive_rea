@@ -130,6 +130,32 @@ class SafetyConfig(BaseModel):
     allow_only_apps: list[str] = Field(default_factory=list)
 
 
+class VideoConfig(BaseModel):
+    """Settings for the local ffmpeg + Whisper video-editing engine."""
+
+    ffmpeg: str = "ffmpeg"
+    ffprobe: str = "ffprobe"
+    whisper_model: str = "base"       # tiny | base | small | medium | large-v3
+    whisper_device: str = "auto"      # auto | cpu | cuda
+    whisper_compute_type: str = "int8"
+    language: str | None = None
+    silence_threshold_db: float = -35.0
+    min_silence_s: float = 0.45
+    keep_silence_s: float = 0.12
+    min_clip_s: float = 0.20
+    caption_max_chars: int = 60
+    title_duration_s: float = 3.0
+    crf: int = 20
+    preset: str = "veryfast"
+    output_dir: Path = Path("./output")
+    editor_command: str = ""          # e.g. "CapCut.exe" or full path to a GUI editor
+    retake_phrases: list[str] = Field(
+        default_factory=lambda: [
+            r"(?i)\b(sorry|oops|wait|hold on|let me start over|start again|redo|mistake|um+)\b"
+        ]
+    )
+
+
 class DebugConfig(BaseModel):
     enabled: bool = False
     save_frames: bool = False
@@ -152,6 +178,7 @@ class AppConfig(BaseModel):
     agent: AgentConfig = Field(default_factory=AgentConfig)
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)
+    video: VideoConfig = Field(default_factory=VideoConfig)
     debug: DebugConfig = Field(default_factory=DebugConfig)
     source_path: Path | None = Field(default=None, exclude=True)
 

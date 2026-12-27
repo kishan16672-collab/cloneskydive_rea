@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "deskagent"
 version = "0.1.0"
-description = "Model-agnostic, real-time desktop computer-use assistant with an interactive overlay"
+description = "Model-agnostic, real-time desktop computer-use assistant with local video-editing skills and an interactive overlay"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "deskagent contributors" }]
-keywords = ["computer-use", "desktop-automation", "vision", "model-agnostic", "overlay"]
+keywords = ["computer-use", "desktop-automation", "vision", "model-agnostic", "overlay", "video-editing", "whisper", "ffmpeg"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Win32 (MS Windows)",
@@ -34,10 +34,11 @@ dependencies = [
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]
+video = ["faster-whisper>=1.0"]
 macos = ["pyobjc-framework-Quartz>=10.0", "pyobjc-framework-Cocoa>=10.0"]
 linux = ["python-xlib>=0.33"]
 dev = ["pytest>=8.0", "ruff>=0.5"]
-all = ["PySide6>=6.7", "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'", "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'", "python-xlib>=0.33; sys_platform == 'linux'", "pytest>=8.0", "ruff>=0.5"]
+all = ["PySide6>=6.7", "faster-whisper>=1.0", "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'", "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'", "python-xlib>=0.33; sys_platform == 'linux'", "pytest>=8.0", "ruff>=0.5"]
 
 [project.scripts]
 deskagent = "deskagent.cli:main"

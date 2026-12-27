@@ -38,6 +38,7 @@ src/deskagent/
 ├── providers/           # base.py + 4 adapters + registry.py
 ├── safety/              # killswitch.py (Esc×2), policy.py (confirmations/blocklists)
 ├── debug/               # opt-in frame/trace recorder
+├── video/               # local ffmpeg + Whisper video-editing skills and GUI handoff
 └── core/                # state machine, event bus, real-time AgentLoop
 ```
 
@@ -136,6 +137,42 @@ providers:
 Other Ollama vision options: `gemma3:4b`, `llava:7b`, `qwen2.5vl:7b`, `llama3.2-vision:11b`. For CPU-only machines, prefer 3B–4B models and `capture.scale: 0.4`.
 
 More ready-to-use files are in `examples/`.
+
+---
+
+## Local Video-Editing Skills (Hybrid Engine + Desktop GUI)
+
+`deskagent` combines **exact local video processing** with **real desktop GUI control**, so you can describe an edit and have it done on your own machine — no cloud upload required.
+
+- **Exact cuts, not guessed drags:** `ffmpeg` probe/silencedetect + filter_complex `trim`/`concat` cut at frame accuracy.
+- **Local transcription:** `faster-whisper` (word-level timestamps) detects retakes/false starts (`"sorry"`, `"let me start over"`, `"um"`) and burns in SRT captions.
+- **Titles:** drawn with `drawtext` using a local system font.
+- **GUI handoff:** open the rendered result in your configured video editor and let the desktop loop review/finish it via screenshots + mouse/keyboard.
+
+Install the video extra (ffmpeg must be on PATH or set `video.ffmpeg` / `video.ffprobe` to full paths):
+
+```bash
+pip install -e ".[gui,video]"
+```
+
+Skills:
+
+| Skill | What it does |
+|---|---|
+| `cut_silence` | Removes dead air using ffmpeg `silencedetect` |
+| `remove_retakes` | Finds false starts with local Whisper and removes them + silences |
+| `captions` | Transcribes locally and burns in SRT subtitles |
+| `polish` | Full edit: silences + retakes + captions + optional `--title` |
+
+```bash
+deskagent video skills                              # skills + detected ffmpeg/ffprobe paths
+deskagent video info my_video.mp4                   # duration, resolution, fps, audio
+deskagent video edit polish my_video.mp4 --title "My Video" --open-gui
+deskagent video edit cut_silence my_video.mp4 --dry-run   # inspect the edit plan first
+deskagent video clip my_video.mp4 --start 3.5 --end 12.0
+```
+
+Set `video.editor_command` in `config.yaml` to your GUI editor executable (e.g. CapCut, DaVinci Resolve, Shotcut) to enable `deskagent video open` and `--open-gui`. `--open-gui` also prints a ready-to-paste `--goal` for `deskagent run` so the desktop agent can drive the editor's UI.
 
 ---
 

@@ -218,6 +218,81 @@ def cmd_schema(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_video(args: argparse.Namespace) -> int:
+    """Local video-editing skills (ffmpeg + Whisper) and GUI editor handoff."""
+    cfg = _load(args)
+    configure_logging(cfg.debug)
+    from .video import (
+        VIDEO_SKILLS,
+        VideoToolError,
+        desktop_goal_for_video_editor,
+        export_clip,
+        find_tool,
+        get_skill,
+        launch_editor,
+        probe_video,
+        render_plan,
+    )
+
+    try:
+        if args.video_command == "skills":
+            tools: dict[str, str | None] = {}
+            for name in ("ffmpeg", "ffprobe"):
+                try:
+                    tools[name] = find_tool(name, getattr(cfg.video, name))
+                except VideoToolError:
+                    tools[name] = None
+            print(json.dumps({
+                "skills": {name: skill.description for name, skill in VIDEO_SKILLS.items()},
+                "tools": tools,
+            }, indent=2))
+            return 0
+
+        if args.video_command == "info":
+            print(json.dumps(probe_video(args.file, cfg.video).to_dict(), indent=2))
+            return 0
+
+        if args.video_command == "open":
+            proc = launch_editor(args.file, cfg.video)
+            print(json.dumps({"launched": True, "pid": proc.pid, "file": str(args.file or "")}, indent=2))
+            return 0
+
+        if args.video_command == "clip":
+            output = args.output or (cfg.video.output_dir / f"{Path(args.file).stem}_clip.mp4")
+            result = export_clip(args.file, args.start, args.end, output, cfg.video)
+            print(json.dumps({"output": str(result), "start": args.start, "end": args.end}, indent=2))
+            return 0
+
+        if args.video_command == "edit":
+            skill = get_skill(args.skill)
+            plan = skill.plan(args.file, cfg.video, args.output, title=args.title)
+            if args.dry_run:
+                print(json.dumps(plan.to_dict(), indent=2))
+                return 0
+            result = render_plan(plan, cfg.video)
+            report: dict[str, object] = {
+                "skill": skill.name,
+                "source": str(plan.source),
+                "output": str(result),
+                "srt": str(result.with_suffix(".srt")) if plan.captions else None,
+                **plan.to_dict(),
+            }
+            if args.open_gui:
+                try:
+                    launch_editor(result, cfg.video)
+                    report["gui_launched"] = True
+                    report["suggested_desktop_goal"] = desktop_goal_for_video_editor(result, args.title)
+                except VideoToolError as exc:
+                    report["gui_launch_error"] = str(exc)
+            print(json.dumps(report, indent=2))
+            return 0
+    except VideoToolError as exc:
+        print(f"Video error: {exc}", file=sys.stderr)
+        return 1
+    return 1
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="deskagent",
@@ -240,12 +315,41 @@ def main(argv: list[str] | None = None) -> int:
     p_schema = sub.add_parser("schema", help="Print the strict action JSON Schema")
     _add_common(p_schema)
 
+    p_video = sub.add_parser("video", help="Local ffmpeg + Whisper video-editing skills")
+    vsub = p_video.add_subparsers(dest="video_command", required=True)
+
+    v_skills = vsub.add_parser("skills", help="List video skills and available local tools")
+    _add_common(v_skills)
+    v_info = vsub.add_parser("info", help="Probe a video's duration, resolution, and audio")
+    _add_common(v_info)
+    v_info.add_argument("file", type=Path)
+    v_open = vsub.add_parser("open", help="Launch the configured GUI video editor")
+    _add_common(v_open)
+    v_open.add_argument("file", type=Path, nargs="?")
+    v_clip = vsub.add_parser("clip", help="Extract an exact time range")
+    _add_common(v_clip)
+    v_clip.add_argument("file", type=Path)
+    v_clip.add_argument("--start", type=float, required=True)
+    v_clip.add_argument("--end", type=float, required=True)
+    v_clip.add_argument("--output", type=Path)
+    v_edit = vsub.add_parser("edit", help="Run a video-editing skill")
+    _add_common(v_edit)
+    from .video import VIDEO_SKILLS
+
+    v_edit.add_argument("skill", choices=sorted(VIDEO_SKILLS))
+    v_edit.add_argument("file", type=Path)
+    v_edit.add_argument("--output", type=Path, default=None)
+    v_edit.add_argument("--title", default=None, help="Title text for the 'polish' skill")
+    v_edit.add_argument("--dry-run", action="store_true", help="Print the edit plan without rendering")
+    v_edit.add_argument("--open-gui", action="store_true", help="Open the result in the configured GUI editor")
+
     args = parser.parse_args(argv)
     return {
         "run": cmd_run,
         "once": cmd_once,
         "check": cmd_check,
         "schema": cmd_schema,
+        "video": cmd_video,
     }[args.command](args)
 
 

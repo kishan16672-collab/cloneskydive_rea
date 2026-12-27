@@ -89,6 +89,27 @@ safety:
     - "Password Manager"
   allow_only_apps: []          # empty = allow all except blocked_apps
 
+# Local video-editing engine (ffmpeg + Whisper). Requires ffmpeg on PATH or a full path below.
+video:
+  ffmpeg: ffmpeg
+  ffprobe: ffprobe
+  whisper_model: base          # tiny | base | small | medium | large-v3
+  whisper_device: auto         # auto | cpu | cuda
+  whisper_compute_type: int8
+  language: null               # e.g. en; auto-detect when null
+  silence_threshold_db: -35.0
+  min_silence_s: 0.45
+  keep_silence_s: 0.12
+  min_clip_s: 0.20
+  caption_max_chars: 60
+  title_duration_s: 3.0
+  crf: 20
+  preset: veryfast
+  output_dir: ./output
+  editor_command: ""           # optional GUI editor path, e.g. "CapCut.exe" — used by `deskagent video open`
+  retake_phrases:
+    - "(?i)\\b(sorry|oops|wait|hold on|let me start over|start again|redo|mistake|um+)\\b"
+
 debug:
   enabled: false               # master switch for any disk writes of screen content
   save_frames: false           # writes encoded frames to debug/frames/
