@@ -142,7 +142,9 @@ More ready-to-use files are in `examples/`.
 
 ## Local Video-Editing Skills (Hybrid Engine + Desktop GUI)
 
-`deskagent` combines **exact local video processing** with **real desktop GUI control**, so you can describe an edit and have it done on your own machine — no cloud upload required.
+**Main idea:** give the AI access to your desktop and it can edit a video for you - either by running exact local ffmpeg/Whisper edits, or by driving your video editor's GUI (clicking/typing/hotkeys) like a person.
+
+`deskagent` combines **exact local video processing** with **real desktop GUI control**, so you can describe an edit and have it done on your own machine - no cloud upload required.
 
 - **Exact cuts, not guessed drags:** `ffmpeg` probe/silencedetect + filter_complex `trim`/`concat` cut at frame accuracy.
 - **Local transcription:** `faster-whisper` (word-level timestamps) detects retakes/false starts (`"sorry"`, `"let me start over"`, `"um"`) and burns in SRT captions.
